@@ -61,6 +61,11 @@ export default function Login() {
       const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: callback } });
       if (error) setError(friendly(error.message));
       else if (data.session) return window.location.assign("/dashboard");
+      // Supabase answers an already-used email with an empty identity list and sends nothing.
+      else if (data.user && data.user.identities?.length === 0) {
+        setError("You already have an account. Sign in, or use Forgot password? to set a password.");
+        setMode("signin");
+      }
       else setNote(`Check ${email} to confirm your account, then sign in.`);
     } else if (mode === "link") {
       const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: callback } });
