@@ -10,3 +10,18 @@ create table if not exists public.sites (
 
 -- Only the server (service role key) reads and writes. No public policies.
 alter table public.sites enable row level security;
+
+-- v0.2: accounts, free drafts, pay to go live
+alter table public.sites
+  add column user_id uuid references auth.users(id) on delete cascade,
+  add column status text not null default 'draft' check (status in ('draft','live','expired')),
+  add column tier text check (tier in ('page','app','pro')),
+  add column draft_expires_at timestamptz not null default now() + interval '7 days',
+  add column live_until timestamptz;
+create index if not exists sites_user_id_idx on public.sites(user_id);
+create policy "own sites read" on public.sites for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy "own sites insert draft" on public.sites for insert to authenticated
+  with check (user_id = (select auth.uid()) and status = 'draft' and tier is null and live_until is null);
+create policy "own sites delete" on public.sites for delete to authenticated
+  using (user_id = (select auth.uid()));

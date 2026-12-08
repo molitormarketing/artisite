@@ -14,7 +14,7 @@ export default function Home() {
           <div className="display" style={{ fontSize: 26 }}>arti<span className="red">site</span></div>
           <nav style={{ display: "flex", gap: 24, alignItems: "center", fontSize: 15 }}>
             <a href="#how" style={{ textDecoration: "none", color: "var(--grey)" }}>How it works</a>
-            <Link href="/new" style={{ textDecoration: "none", border: "1px solid #fff", padding: "10px 18px", borderRadius: 999 }}>Publish</Link>
+            <Link href="/dashboard" style={{ textDecoration: "none", border: "1px solid #fff", padding: "10px 18px", borderRadius: 999 }}>My sites</Link>
           </nav>
         </div>
       </header>
@@ -23,7 +23,7 @@ export default function Home() {
         <h1 className="display" style={{ margin: 0, fontSize: "clamp(44px, 7vw, 96px)", lineHeight: 1, maxWidth: 900 }}>
           Your Claude artifact.<br /><span className="red">Live.</span>
         </h1>
-        <p style={{ margin: 0, fontSize: 20, lineHeight: 1.5, color: "var(--grey)", maxWidth: 560 }}>No GitHub. No Vercel. No Supabase. One payment.</p>
+        <p style={{ margin: 0, fontSize: 20, lineHeight: 1.5, color: "var(--grey)", maxWidth: 560 }}>No GitHub. No Vercel. No Supabase. Free to build. Pay when it goes live.</p>
         <div><Link href="/new" className="btn btn-red">Connect Claude</Link></div>
       </section>
 
