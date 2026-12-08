@@ -3,6 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Keeps the login session fresh on account pages.
 export async function middleware(request: NextRequest) {
+  // If Supabase sends a sign-in link to the home page (its Site URL fallback), finish sign-in anyway.
+  const code = request.nextUrl.searchParams.get("code");
+  if (request.nextUrl.pathname === "/" && code) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -22,4 +30,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/new", "/login", "/api/sites/:path*", "/api/checkout"] };
+export const config = { matcher: ["/", "/dashboard/:path*", "/new", "/login", "/api/sites/:path*", "/api/checkout"] };

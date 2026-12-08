@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase-user";
 import { PLANS, isTier } from "@/lib/plans";
 import GoLive from "./GoLive";
+import { TRIAL_CREDITS } from "@/lib/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     .select("id, slug, title, status, tier, draft_expires_at, live_until, created_at")
     .order("created_at", { ascending: false });
   const sites = (data ?? []) as Site[];
+  const { data: account } = await supabase.from("credit_accounts").select("balance").maybeSingle();
 
   return (
     <main className="wrap" style={{ paddingBlock: 32 }}>
@@ -45,7 +47,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </header>
 
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: 16, margin: "40px 0 24px" }}>
-        <h1 className="display" style={{ fontSize: "clamp(36px, 5vw, 52px)", lineHeight: 1.05, margin: 0 }}>My sites</h1>
+        <div>
+          <h1 className="display" style={{ fontSize: "clamp(36px, 5vw, 52px)", lineHeight: 1.05, margin: 0 }}>My sites</h1>
+          <p style={{ margin: "8px 0 0", color: "var(--grey)", fontSize: 15 }}>
+            AI credits: {account ? account.balance : `${TRIAL_CREDITS} free to start`}
+          </p>
+        </div>
         <Link href="/new" className="btn btn-red">New site</Link>
       </div>
 

@@ -13,6 +13,7 @@ Paste artifact code → free preview → pay to go live. Artisite runs the hosti
 - Go live with Stripe Checkout: Page $5 (stays up), App $15 (1 year), Pro $25 (1 year)
 - Live sites at `/s/<name>`, each run in a sandbox so it can't touch Artisite itself
 - Saving data (v0.3): Claude's `window.storage` (get/set/delete/list, personal or shared) works on App/Pro sites and free previews, stored in `site_data`. `localStorage` works too. Page sites keep data only until the tab closes. Export JSON includes saved data.
+- AI (v0.4): sites that call Claude (`fetch` to api.anthropic.com/v1/messages or `window.claude.complete`) are routed to `/api/ai/<slug>` and paid with the owner's credits (25 free to start, +500 with Pro; 1 credit = 1¢ of cost × 1.5). Limits per visitor and per site in `lib/ai.ts`.
 
 ## Environment variables (Vercel › Settings › Environment Variables)
 
@@ -22,6 +23,7 @@ Paste artifact code → free preview → pay to go live. Artisite runs the hosti
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase › Settings › API Keys (already set) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase › Settings › API Keys, secret key |
 | `STRIPE_SECRET_KEY` | Stripe › Developers › API keys |
+| `ANTHROPIC_API_KEY` | Claude Console › API keys (pays for sites' AI calls) |
 | `STRIPE_WEBHOOK_SECRET` | Stripe › Developers › Webhooks, after adding the endpoint below |
 
 Stripe webhook endpoint: `https://<your-domain>/api/stripe/webhook`, event `checkout.session.completed`.
@@ -32,7 +34,6 @@ Database: `supabase/schema.sql`.
 
 ## Next
 
-1. AI calls for artifacts that ask Claude (e.g. reading a photo)
 2. Yearly renewals
 3. Custom domains
 4. Marketplace with Stripe Connect

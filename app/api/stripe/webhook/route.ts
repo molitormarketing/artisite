@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { db } from "@/lib/supabase";
 import { PLANS, isTier } from "@/lib/plans";
+import { PRO_CREDITS } from "@/lib/ai";
 
 // Stripe calls this after a payment. Only here does a site go live.
 export async function POST(req: Request) {
@@ -24,11 +25,19 @@ export async function POST(req: Request) {
     if (session.payment_status === "paid" && siteId && isTier(tier)) {
       const years = PLANS[tier].years;
       const liveUntil = years ? new Date(Date.now() + years * 365 * 24 * 3600 * 1000).toISOString() : null;
-      const { error } = await admin
+      // neq("status","live") makes a retried webhook a no-op, so credits are granted once.
+      const { data: changed, error } = await admin
         .from("sites")
         .update({ status: "live", tier, live_until: liveUntil, updated_at: new Date().toISOString() })
-        .eq("id", siteId);
+        .eq("id", siteId)
+        .neq("status", "live")
+        .select("user_id");
       if (error) return new Response("Couldn't update.", { status: 500 });
+      const owner = changed?.[0]?.user_id;
+      if (tier === "pro" && owner) {
+        const { error: grantError } = await admin.rpc("credit_grant", { p_user: owner, p_amount: PRO_CREDITS, p_reason: "Pro plan" });
+        if (grantError) return new Response("Couldn't add credits.", { status: 500 });
+      }
     }
   }
 

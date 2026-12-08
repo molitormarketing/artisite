@@ -24,7 +24,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const save = canSave(data);
   const ls = save && !visitor.isNew ? await preloadLocalStorage(data.id, visitor.id) : {};
   const api = new URL(`/api/data/${slug}`, req.url).toString();
-  const res = htmlResponse(injectShim(withBadge(data.html), shimTag({ api, visitor: visitor.id, save, ls })), "private, no-store");
+  const ai = new URL(`/api/ai/${slug}`, req.url).toString();
+  const res = htmlResponse(injectShim(withBadge(data.html), shimTag({ api, ai, visitor: visitor.id, save, ls })), "private, no-store");
   if (visitor.isNew) res.headers.append("set-cookie", visitorCookie(visitor.id));
   return res;
 }

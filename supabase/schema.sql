@@ -81,3 +81,86 @@ begin
 end $$;
 revoke all on function public.site_data_op(text, text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.site_data_op(text, text, text, text, text, text) to service_role;
+
+-- v0.4: AI credits. Site owners' credits pay for "ask Claude" calls made by their sites.
+create table if not exists public.credit_accounts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  balance integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.credit_ledger (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  site_id uuid references public.sites(id) on delete set null,
+  visitor text,
+  delta integer not null,
+  reason text not null,
+  model text,
+  input_tokens integer,
+  output_tokens integer,
+  created_at timestamptz not null default now()
+);
+create index if not exists credit_ledger_user_idx on public.credit_ledger(user_id, created_at desc);
+create index if not exists credit_ledger_site_idx on public.credit_ledger(site_id, visitor, created_at desc);
+alter table public.credit_accounts enable row level security;
+alter table public.credit_ledger enable row level security;
+create policy "own credits read" on public.credit_accounts for select to authenticated using (user_id = (select auth.uid()));
+create policy "own ledger read" on public.credit_ledger for select to authenticated using (user_id = (select auth.uid()));
+
+-- Adds credits (plan grants, purchases, refunds). Creates the account if needed.
+create or replace function public.credit_grant(p_user uuid, p_amount integer, p_reason text)
+returns integer language plpgsql security definer set search_path = public as $$
+declare b integer;
+begin
+  insert into credit_accounts (user_id, balance) values (p_user, p_amount)
+  on conflict (user_id) do update set balance = credit_accounts.balance + p_amount, updated_at = now()
+  returning balance into b;
+  insert into credit_ledger (user_id, delta, reason) values (p_user, p_amount, p_reason);
+  return b;
+end $$;
+
+-- Before an AI call: is the site allowed, does its owner have credits, is the visitor within limits?
+create or replace function public.ai_begin(p_slug text, p_visitor text, p_trial integer, p_per_hour integer, p_per_day integer)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare s record; b integer; n integer;
+begin
+  select id, user_id, status, tier, live_until, draft_expires_at into s from sites where slug = p_slug;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if s.user_id is null or not (
+    (s.status = 'live' and (s.live_until is null or s.live_until > now()) and s.tier in ('app','pro'))
+    or (s.status = 'draft' and s.draft_expires_at > now())
+  ) then return jsonb_build_object('error', 'no_ai'); end if;
+
+  select balance into b from credit_accounts where user_id = s.user_id;
+  if not found then
+    b := credit_grant(s.user_id, p_trial, 'Welcome credits');
+  end if;
+  if b < 1 then return jsonb_build_object('error', 'no_credits'); end if;
+
+  select count(*) into n from credit_ledger
+    where site_id = s.id and visitor = p_visitor and delta < 0 and created_at > now() - interval '1 hour';
+  if n >= p_per_hour then return jsonb_build_object('error', 'rate_visitor'); end if;
+  select count(*) into n from credit_ledger
+    where site_id = s.id and delta < 0 and created_at > now() - interval '1 day';
+  if n >= p_per_day then return jsonb_build_object('error', 'rate_site'); end if;
+
+  return jsonb_build_object('site_id', s.id, 'user_id', s.user_id, 'balance', b);
+end $$;
+
+-- After an AI call: charge what it actually cost.
+create or replace function public.ai_charge(p_user uuid, p_site uuid, p_visitor text, p_credits integer, p_model text, p_in integer, p_out integer)
+returns integer language plpgsql security definer set search_path = public as $$
+declare b integer;
+begin
+  update credit_accounts set balance = balance - p_credits, updated_at = now() where user_id = p_user returning balance into b;
+  insert into credit_ledger (user_id, site_id, visitor, delta, reason, model, input_tokens, output_tokens)
+    values (p_user, p_site, p_visitor, -p_credits, 'AI call', p_model, p_in, p_out);
+  return b;
+end $$;
+
+revoke all on function public.credit_grant(uuid, integer, text) from public, anon, authenticated;
+revoke all on function public.ai_begin(text, text, integer, integer, integer) from public, anon, authenticated;
+revoke all on function public.ai_charge(uuid, uuid, text, integer, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.credit_grant(uuid, integer, text) to service_role;
+grant execute on function public.ai_begin(text, text, integer, integer, integer) to service_role;
+grant execute on function public.ai_charge(uuid, uuid, text, integer, text, integer, integer) to service_role;

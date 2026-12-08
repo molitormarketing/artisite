@@ -5,7 +5,8 @@ import { db } from "./supabase";
 // sandbox with an opaque origin, so we inject a small script that sends those calls to
 // /api/data/<slug> (CORS, no cookies; text/plain so browsers skip the preflight). "Personal" data is keyed to a visitor id that the
 // server keeps in an httpOnly cookie and hands to the page. localStorage, which throws
-// in a sandbox, gets a stand-in backed by the same personal data.
+// in a sandbox, gets a stand-in backed by the same personal data. Calls to Claude
+// (fetch to api.anthropic.com/v1/messages, window.claude.complete) go to /api/ai/<slug>.
 
 export const VISITOR_COOKIE = "as_v";
 export const LS_PREFIX = "__ls:";
@@ -81,10 +82,23 @@ function shadow(name,persist){
  try{Object.defineProperty(window,name,{value:s,configurable:true})}catch(e){}
 }
 shadow("localStorage",true);shadow("sessionStorage",false);
+var nf=window.fetch.bind(window),AI="https://api.anthropic.com/v1/messages";
+function ask(req){return nf(C.ai,{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({visitor:C.v,req:req})})}
+window.fetch=function(u,o){
+ var url=typeof u==="string"?u:u&&u.url?u.url:String(u);
+ if(url.split("?")[0]!==AI)return nf(u,o);
+ var b=o&&o.body!=null?Promise.resolve(o.body):(u&&u.clone?u.clone().text():Promise.resolve("{}"));
+ return b.then(function(t){return ask(typeof t==="string"?JSON.parse(t||"{}"):t)});
+};
+window.claude=window.claude||{};
+window.claude.complete=function(prompt){
+ return ask({model:"claude-opus-5-5",max_tokens:4000,messages:[{role:"user",content:String(prompt)}]})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.error&&j.error.message||"AI error");return(j.content||[]).map(function(c){return c.text||""}).join("")})});
+};
 })();`;
 
-export function shimTag(cfg: { api: string; visitor: string; save: boolean; ls: Record<string, string> }) {
-  const json = JSON.stringify({ api: cfg.api, v: cfg.visitor, save: cfg.save, ls: cfg.ls, lp: LS_PREFIX })
+export function shimTag(cfg: { api: string; ai: string; visitor: string; save: boolean; ls: Record<string, string> }) {
+  const json = JSON.stringify({ api: cfg.api, ai: cfg.ai, v: cfg.visitor, save: cfg.save, ls: cfg.ls, lp: LS_PREFIX })
     .replace(/</g, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
