@@ -34,8 +34,8 @@ Database: `supabase/schema.sql`.
 
 ## Next
 
-2. Yearly renewals
-3. Custom domains
-4. Marketplace with Stripe Connect
-5. One-click move to the user's own GitHub, Vercel and Supabase
-6. The Claude connector (publish straight from a chat)
+1. Yearly renewals
+2. Custom domains
+3. Marketplace with Stripe Connect
+4. One-click move to the user's own GitHub, Vercel and Supabase
+5. The Claude connector (publish straight from a chat)
