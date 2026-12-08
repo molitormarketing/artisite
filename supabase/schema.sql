@@ -36,3 +36,48 @@ create table if not exists public.site_data (
   primary key (site_id, owner, key)
 );
 alter table public.site_data enable row level security;
+
+-- v0.3: one round trip per storage call. Checks the site's plan, then get/set/delete/list.
+create or replace function public.site_data_op(p_slug text, p_owner text, p_op text, p_key text default null, p_value text default null, p_prefix text default '')
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+  v text;
+  n int;
+begin
+  select id, status, tier, live_until, draft_expires_at into s from sites where slug = p_slug;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if not (
+    (s.status = 'live' and (s.live_until is null or s.live_until > now()) and s.tier in ('app','pro'))
+    or (s.status = 'draft' and s.draft_expires_at > now())
+  ) then return jsonb_build_object('error', 'no_save'); end if;
+
+  if p_op = 'list' then
+    return jsonb_build_object('keys', coalesce((
+      select jsonb_agg(key order by key) from (
+        select key from site_data
+        where site_id = s.id and owner = p_owner and left(key, length(p_prefix)) = p_prefix and key not like '\_\_ls:%'
+        order by key limit 1000) k), '[]'::jsonb));
+  elsif p_op = 'get' then
+    select value into v from site_data where site_id = s.id and owner = p_owner and key = p_key;
+    return jsonb_build_object('found', found, 'value', v);
+  elsif p_op = 'delete' then
+    delete from site_data where site_id = s.id and owner = p_owner and key = p_key;
+    return jsonb_build_object('ok', true);
+  elsif p_op = 'set' then
+    if not exists (select 1 from site_data where site_id = s.id and owner = p_owner and key = p_key) then
+      select count(*) into n from site_data where site_id = s.id and owner = p_owner;
+      if n >= 5000 then return jsonb_build_object('error', 'too_many_keys'); end if;
+    end if;
+    insert into site_data (site_id, owner, key, value, updated_at) values (s.id, p_owner, p_key, p_value, now())
+    on conflict (site_id, owner, key) do update set value = excluded.value, updated_at = now();
+    return jsonb_build_object('ok', true);
+  end if;
+  return jsonb_build_object('error', 'bad_op');
+end $$;
+revoke all on function public.site_data_op(text, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.site_data_op(text, text, text, text, text, text) to service_role;
