@@ -3,7 +3,7 @@ import { db } from "./supabase";
 // Data saving inside published sites.
 // Claude artifacts save with window.storage.get/set/delete/list. Sites here run in a
 // sandbox with an opaque origin, so we inject a small script that sends those calls to
-// /api/data/<slug> (CORS, no cookies). "Personal" data is keyed to a visitor id that the
+// /api/data/<slug> (CORS, no cookies; text/plain so browsers skip the preflight). "Personal" data is keyed to a visitor id that the
 // server keeps in an httpOnly cookie and hands to the page. localStorage, which throws
 // in a sandbox, gets a stand-in backed by the same personal data.
 
@@ -53,7 +53,7 @@ function local(b){var m=bag(b.shared);
  var p=b.prefix||"";return{keys:Object.keys(m).filter(function(k){return k.indexOf(p)===0}),prefix:p,shared:!!b.shared}}
 function call(b){
  if(off){note();return Promise.resolve(local(b))}
- return fetch(C.api,{method:"POST",headers:{"content-type":"application/json","x-artisite-visitor":C.v},body:JSON.stringify(b)})
+ b.visitor=C.v;return fetch(C.api,{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify(b)})
  .then(function(r){
   if(r.status===402){off=true;note();return local(b)}
   return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.error||("Storage error "+r.status));return j.result})});

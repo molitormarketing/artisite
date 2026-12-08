@@ -4,7 +4,7 @@ import { LS_PREFIX, canSave, isVisitor } from "@/lib/shim";
 export const dynamic = "force-dynamic";
 
 // Storage API for published sites. Sites run with an opaque origin ("null"), so this
-// answers any origin and never uses cookies: the visitor id arrives in a header.
+// answers any origin and never uses cookies: the visitor id arrives in the body.
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, OPTIONS",
@@ -24,7 +24,7 @@ export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
 
-type Body = { op?: string; key?: unknown; value?: unknown; prefix?: unknown; shared?: unknown };
+type Body = { op?: string; key?: unknown; value?: unknown; prefix?: unknown; shared?: unknown; visitor?: unknown };
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -35,9 +35,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (!body || typeof body.op !== "string") return fail("Bad request.", 400);
 
   const shared = body.shared === true;
-  const visitor = req.headers.get("x-artisite-visitor");
+  const visitor = body.visitor ?? req.headers.get("x-artisite-visitor");
   if (!shared && !isVisitor(visitor)) return fail("Missing visitor.", 400);
-  const owner = shared ? "" : visitor!;
+  const owner = shared ? "" : (visitor as string);
 
   const { data: site } = await admin
     .from("sites")
