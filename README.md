@@ -12,6 +12,7 @@ Paste artifact code → free preview → pay to go live. Artisite runs the hosti
 - New site (`/new`): paste code → free preview for 7 days at `/p/<name>` with an Artisite badge
 - Go live with Stripe Checkout: Page $5 (stays up), App $15 (1 year), Pro $25 (1 year)
 - Live sites at `/s/<name>`, each run in a sandbox so it can't touch Artisite itself
+- Saving data (v0.3): Claude's `window.storage` (get/set/delete/list, personal or shared) works on App/Pro sites and free previews, stored in `site_data`. `localStorage` works too. Page sites keep data only until the tab closes. Export JSON includes saved data.
 
 ## Environment variables (Vercel › Settings › Environment Variables)
 
@@ -31,10 +32,9 @@ Database: `supabase/schema.sql`.
 
 ## Next
 
-1. Saving data inside published apps (backed by Supabase)
-2. AI calls for artifacts that ask Claude (e.g. reading a photo)
-3. Yearly renewals
-4. Custom domains
-5. Marketplace with Stripe Connect
-6. One-click move to the user's own GitHub, Vercel and Supabase
-7. The Claude connector (publish straight from a chat)
+1. AI calls for artifacts that ask Claude (e.g. reading a photo)
+2. Yearly renewals
+3. Custom domains
+4. Marketplace with Stripe Connect
+5. One-click move to the user's own GitHub, Vercel and Supabase
+6. The Claude connector (publish straight from a chat)

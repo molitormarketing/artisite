@@ -25,3 +25,14 @@ create policy "own sites insert draft" on public.sites for insert to authenticat
   with check (user_id = (select auth.uid()) and status = 'draft' and tier is null and live_until is null);
 create policy "own sites delete" on public.sites for delete to authenticated
   using (user_id = (select auth.uid()));
+
+-- v0.3: data saved by published sites (window.storage shim). Server-only, no public policies.
+create table if not exists public.site_data (
+  site_id uuid not null references public.sites(id) on delete cascade,
+  owner text not null default '',            -- '' = shared by everyone on the site; else a visitor id
+  key text not null check (char_length(key) between 1 and 200),
+  value text not null check (octet_length(value) <= 1048576),
+  updated_at timestamptz not null default now(),
+  primary key (site_id, owner, key)
+);
+alter table public.site_data enable row level security;
