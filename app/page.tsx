@@ -6,6 +6,18 @@ const steps = [
   { n: "3", title: "Add your domain", icon: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></> },
 ];
 
+const tiers = [
+  { name: "Page", price: "$5", what: "A page that doesn't save anything. Portfolio, menu, media kit.", after: "One time. Stays up.", hot: false },
+  { name: "App", price: "$15", what: "Saves data. Trackers, sign-ups, logs.", after: "First year, then $9/yr.", hot: true },
+  { name: "Pro", price: "$25", what: "Your own domain, more storage, AI credits.", after: "First year, then $15/yr.", hot: false },
+];
+
+const extras = [
+  { title: "Your portal", text: "Every site, its status, its link and its data in one place." },
+  { title: "Take it with you", text: "Download your code and data anytime. Outgrow us? Move to your own stack." },
+  { title: "Sell it", text: "Set your price, connect your Stripe, let others use what you built. Coming soon." },
+];
+
 export default function Home() {
   return (
     <main style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -34,6 +46,34 @@ export default function Home() {
               <div className="display red" style={{ fontSize: 18 }}>{s.n}</div>
               <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{s.icon}</svg>
               <h2 className="display" style={{ margin: 0, fontSize: 30, lineHeight: 1.1 }}>{s.title}</h2>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="pricing" className="wrap" style={{ paddingBottom: "clamp(56px, 8vw, 96px)", width: "100%" }}>
+        <h2 className="display" style={{ fontSize: "clamp(32px, 5vw, 56px)", lineHeight: 1.05, margin: "0 0 10px" }}>
+          Free until it&apos;s <span className="red">live.</span>
+        </h2>
+        <p style={{ color: "var(--grey)", fontSize: 18, margin: "0 0 32px" }}>Build and preview free for 7 days. Pay once to go live.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 2, background: "var(--line)", border: "2px solid var(--line)" }}>
+          {tiers.map((t) => (
+            <div key={t.name} style={{ background: t.hot ? "var(--red)" : "var(--black)", padding: "32px", display: "flex", flexDirection: "column", gap: 10 }}>
+              <div className="display" style={{ fontSize: 22 }}>{t.name}</div>
+              <div className="display" style={{ fontSize: 56, lineHeight: 1 }}>{t.price}</div>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: t.hot ? "#fff" : "var(--grey)" }}>{t.what}</p>
+              <p style={{ margin: 0, fontSize: 14, color: t.hot ? "#fff" : "#888" }}>{t.after}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="wrap" style={{ paddingBottom: "clamp(56px, 8vw, 96px)", width: "100%" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 32 }}>
+          {extras.map((x) => (
+            <div key={x.title} style={{ borderTop: "2px solid var(--red)", paddingTop: 18 }}>
+              <h3 className="display" style={{ fontSize: 24, margin: "0 0 8px" }}>{x.title}</h3>
+              <p style={{ margin: 0, color: "var(--grey)", lineHeight: 1.5 }}>{x.text}</p>
             </div>
           ))}
         </div>
